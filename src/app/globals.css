@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-navy: #0b1324;
+  --color-navy-deep: #070d19;
+  --color-navy-soft: #13203b;
+  --color-charcoal: #111622;
+  --color-gold: #c9a96e;
+  --color-gold-light: #dfc491;
+  --color-gold-dark: #9e7f47;
+  --color-beige: #f4efe6;
+  --color-alabaster: #faf8f4;
+  --color-status-available: #10b981;
+  --color-status-booked: #ef4444;
+  --color-status-sold: #6b7280;
+  --color-status-reserved: #f59e0b;
+
+  --font-sans: var(--font-manrope), var(--font-noto-gujarati), var(--font-noto-devanagari), system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-manrope), var(--font-noto-gujarati), var(--font-noto-devanagari), system-ui, sans-serif;
+}
+
+:root {
+  --navy: #0b1324;
+  --navy-deep: #070d19;
+  --navy-soft: #13203b;
+  --charcoal: #111622;
+  --gold: #c9a96e;
+  --gold-light: #dfc491;
+  --gold-dark: #9e7f47;
+  --beige: #f4efe6;
+  --alabaster: #faf8f4;
+  --radius-card: 1.5rem;
+  --radius-panel: 1.75rem;
+  --shadow-luxury: 0 22px 60px -28px rgba(11, 19, 36, 0.38);
+  --shadow-card: 0 12px 34px -24px rgba(11, 19, 36, 0.28);
+}
+
+html {
+  scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: #faf8f4;
+  color: #111622;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: rgba(201, 169, 110, 0.28);
+  color: #0b1324;
+}
+
+/* Luxury gold hairline utility */
+.gold-hairline {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(201, 169, 110, 0.55),
+    transparent
+  );
+  height: 1px;
+}
+
+.glass-dark {
+  background: rgba(11, 19, 36, 0.74);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.glass-light {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(11, 19, 36, 0.08);
+}
+
+.shadow-luxury {
+  box-shadow: var(--shadow-luxury);
+}
+
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle luxury architectural shimmer skeleton */
+@keyframes skyline-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-luxury {
+  background: linear-gradient(
+    90deg,
+    #efeae1 25%,
+    #f7f3eb 50%,
+    #efeae1 75%
+  );
+  background-size: 200% 100%;
+  animation: skyline-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Focus visibility for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid #c9a96e;
+  outline-offset: 2px;
+}
+
+/* Refined custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f4efe6;
+}
+::-webkit-scrollbar-thumb {
+  background: #c9a96e80;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c9a96e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .skeleton-luxury {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
