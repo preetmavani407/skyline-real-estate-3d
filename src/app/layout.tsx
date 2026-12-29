@@ -9,6 +9,7 @@ import { AppProviders } from "@/components/providers/app-providers";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { CompareTray } from "@/components/layout/compare-tray";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -44,6 +45,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://skyline-real-estate-3d.vercel.app"
+  ),
   title: {
     default: "SKYLINE — Discover. Visualize. Select. Book. | 3D Real Estate India",
     template: "%s | SKYLINE 3D Real Estate",
@@ -64,12 +68,21 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     siteName: "SKYLINE 3D Real Estate",
+    images: [
+      {
+        url: "/images/hero-skyline.jpg",
+        width: 1600,
+        height: 900,
+        alt: "SKYLINE Luxury 3D Real Estate Towers",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "SKYLINE — Discover. Visualize. Select. Book.",
     description:
       "India's luxury 3D real estate & apartment booking platform.",
+    images: ["/images/hero-skyline.jpg"],
   },
 };
 
@@ -90,6 +103,7 @@ export default function RootLayout({
           <SiteFooter />
           <CompareTray />
         </AppProviders>
+        <Analytics />
       </body>
     </html>
   );

@@ -1,0 +1,33 @@
+name: Hold Expiry Sweep (10-min)
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  release-expired:
+    runs-on: ubuntu-latest
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://skyline-real-estate-3d.vercel.app' }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Check if CRON_SECRET is configured
+        id: check
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "CRON_SECRET GitHub secret not set yet — skipping sweep (Vercel daily cron remains active)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger release-expired endpoint
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          HTTP_CODE=$(curl -sS -o /tmp/resp.txt -w "%{http_code}" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL%/}/api/bookings/release-expired")
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/resp.txt
+          test "$HTTP_CODE" -ge 200 -a "$HTTP_CODE" -lt 300
