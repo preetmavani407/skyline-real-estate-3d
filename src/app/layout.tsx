@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { CompareTray } from "@/components/layout/compare-tray";
 import { Analytics } from "@vercel/analytics/next";
+import { organizationJsonLd, safeJsonLd, websiteJsonLd } from "@/lib/seo-schema";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -97,6 +98,14 @@ export default function RootLayout({
       className={`${manrope.variable} ${jakarta.variable} ${notoGujarati.variable} ${notoDevanagari.variable}`}
     >
       <body className="font-sans antialiased bg-alabaster text-charcoal min-h-screen flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationJsonLd()) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(websiteJsonLd()) }}
+        />
         <AppProviders>
           <SiteHeader />
           <main className="flex-1">{children}</main>

@@ -13,6 +13,7 @@ import {
   SEED_PROJECTS,
   SEED_TOWERS,
 } from "@/lib/data/seed";
+import { calculateIndiaCostSheet, type IndianTaxState } from "@/lib/india-cost-sheet";
 import { formatINR, isValidIndianPhone } from "@/lib/utils";
 import type { BookingRecord, PaymentPlan } from "@/types/database";
 
@@ -48,6 +49,7 @@ function BookingContent() {
   const [coApplicantName, setCoApplicantName] = useState("");
   const [address, setAddress] = useState("");
   const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>("clp");
+  const [isFemaleBuyer, setIsFemaleBuyer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [availabilityCheck, setAvailabilityCheck] = useState<"idle" | "checking" | "available" | "unavailable">("idle");
 
@@ -106,9 +108,27 @@ function BookingContent() {
     floorUnits[0] ??
     SEED_APARTMENTS[0];
 
-  const gst = Math.round(selectedApt.total_price * 0.05);
-  const stamp = Math.round(selectedApt.total_price * 0.049);
-  const totalPayable = selectedApt.total_price + gst + stamp;
+  const selectedProject =
+    SEED_PROJECTS.find((p) => p.slug === selectedApt.project_slug) ?? SEED_PROJECTS[0];
+  const taxState: IndianTaxState =
+    selectedProject.state === "Maharashtra" || selectedProject.state === "Karnataka"
+      ? selectedProject.state
+      : "Gujarat";
+  const costSheet = calculateIndiaCostSheet({
+    agreementValue: selectedApt.total_price,
+    state: taxState,
+    isFemaleBuyer,
+    isReadyToMove: selectedProject.status === "ready_to_move",
+    floorRiseCharge: selectedApt.floor_rise_charge,
+    plcCharge: selectedApt.plc_charge,
+    parkingSlots: selectedApt.parking_slots,
+    parkingCostPerSlot: 0,
+    maintenanceDeposit: 0,
+  });
+  const gst = costSheet.gstAmount;
+  const stamp = costSheet.stampDutyAmount;
+  const registrationFee = costSheet.registrationAmount;
+  const totalPayable = costSheet.allInTotal;
 
   const handleLockAndProceed = async () => {
     if (!customerName.trim() || !customerEmail.includes("@") || !isValidIndianPhone(customerPhone)) {
@@ -572,17 +592,30 @@ function BookingContent() {
             </Link>
           </div>
           <div className="space-y-2 pt-4 border-t border-white/10 text-xs">
+            <label className="flex items-center gap-2 pb-2 text-white/80 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isFemaleBuyer}
+                onChange={(e) => setIsFemaleBuyer(e.target.checked)}
+                className="accent-gold"
+              />
+              <span>Female buyer tax rebate ({taxState})</span>
+            </label>
             <div className="flex justify-between text-white/75">
               <span>Unit Total (Incl. Rise &amp; PLC)</span>
               <span className="tabular-nums">{formatINR(selectedApt.total_price)}</span>
             </div>
             <div className="flex justify-between text-white/75">
-              <span>Est. GST (5%)</span>
+              <span>Est. GST ({costSheet.gstPercent}%{selectedProject.status === "ready_to_move" ? " OC Exempt" : ""})</span>
               <span className="tabular-nums">{formatINR(gst)}</span>
             </div>
             <div className="flex justify-between text-white/75">
-              <span>Est. Stamp Duty (~4.9%)</span>
+              <span>Est. Stamp Duty ({costSheet.stampDutyPercent}% · {taxState})</span>
               <span className="tabular-nums">{formatINR(stamp)}</span>
+            </div>
+            <div className="flex justify-between text-white/75">
+              <span>Est. Registration ({costSheet.registrationPercent}%)</span>
+              <span className="tabular-nums">{formatINR(registrationFee)}</span>
             </div>
             <div className="flex justify-between pt-2 border-t border-white/15 font-semibold text-sm">
               <span>Est. Total Payable</span>

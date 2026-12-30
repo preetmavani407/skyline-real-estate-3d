@@ -123,6 +123,15 @@ export interface Dictionary {
     salesEyebrow: string;
     salesTitle: string;
     salesSubtitle: string;
+    adminEyebrow: string;
+    adminTitle: string;
+    pricingEyebrow: string;
+    pricingTitle: string;
+    pricingSubtitle: string;
+    downloadPdf: string;
+    shareWhatsApp: string;
+    copyLink: string;
+    linkCopied: string;
   };
   footer: {
     platformHeading: string;
@@ -264,6 +273,15 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       salesEyebrow: "Sales CRM · Lead & Conversion Console",
       salesTitle: "Sales Team Dashboard",
       salesSubtitle: "Add and track enquiries, assign leads to regional advisors, manage follow-ups, and measure monthly conversion.",
+      adminEyebrow: "Enterprise Console",
+      adminTitle: "Admin Control Center",
+      pricingEyebrow: "Transparent INR Pricing",
+      pricingTitle: "Pricing & Payment Plans",
+      pricingSubtitle: "Review structured milestone payment schedules, compare project price bands, and estimate Indian GST, stamp duty, and registration upfront.",
+      downloadPdf: "Download PDF",
+      shareWhatsApp: "Share on WhatsApp",
+      copyLink: "Copy Share Link",
+      linkCopied: "Share link copied!",
     },
     footer: {
       platformHeading: "3D Platform",
@@ -397,6 +415,15 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       salesEyebrow: "સેલ્સ CRM · લીડ અને કન્વર્ઝન",
       salesTitle: "સેલ્સ ટીમ ડેશબોર્ડ",
       salesSubtitle: "નવી લીડ્સ ઉમેરો, એડવાઇઝર અસાઇન કરો, ફોલો-અપ રાખો અને કન્વર્ઝન ટ્રેક કરો.",
+      adminEyebrow: "એન્ટરપ્રાઇઝ કન્સોલ",
+      adminTitle: "એડમિન કંટ્રોલ સેન્ટર",
+      pricingEyebrow: "પારદર્શક INR કિંમત",
+      pricingTitle: "કિંમત અને પેમેન્ટ પ્લાન",
+      pricingSubtitle: "માઇલસ્ટોન પેમેન્ટ શેડ્યૂલ, GST, સ્ટેમ્પ ડ્યુટી અને રજિસ્ટ્રેશન ફીની સંપૂર્ણ ગણતરી INR માં.",
+      downloadPdf: "PDF ડાઉનલોડ",
+      shareWhatsApp: "WhatsApp શેર",
+      copyLink: "લિંક કોપી કરો",
+      linkCopied: "શેર લિંક કોપી થઈ ગઈ!",
     },
     footer: {
       platformHeading: "3D પ્લેટફોર્મ",
@@ -530,6 +557,15 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       salesEyebrow: "सेल्स CRM · लीड और कन्वर्जन",
       salesTitle: "सेल्स टीम डैशबोर्ड",
       salesSubtitle: "लीड जोड़ें, सलाहकार नियुक्त करें, फॉलो-अप और मासिक कन्वर्जन ट्रैक करें।",
+      adminEyebrow: "एंटरप्राइज कंसोल",
+      adminTitle: "एडमिन कंट्रोल सेंटर",
+      pricingEyebrow: "पारदर्शी INR मूल्य",
+      pricingTitle: "मूल्य और पेमेंट प्लान",
+      pricingSubtitle: "माइलस्टोन पेमेंट शेड्यूल, GST, स्टांप ड्यूटी और रजिस्ट्रेशन शुल्क का स्पष्ट अनुमान INR में।",
+      downloadPdf: "PDF डाउनलोड",
+      shareWhatsApp: "WhatsApp शेयर",
+      copyLink: "लिंक कॉपी करें",
+      linkCopied: "शेयर लिंक कॉपी हो गया!",
     },
     footer: {
       platformHeading: "3D प्लेटफॉर्म",

@@ -3,18 +3,33 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Printer, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Printer, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { PageHero } from "@/components/shared/status-badge";
 import { useApp } from "@/components/providers/app-providers";
+import { downloadBookingReceiptPdf } from "@/lib/pdf-generator";
 import { formatIndianDate, formatINR } from "@/lib/utils";
 
 function ConfirmationContent() {
   const sp = useSearchParams();
   const ref = sp.get("ref") ?? "";
-  const { localBookings, updateLocalBooking } = useApp();
+  const { localBookings, updateLocalBooking, t } = useApp();
   const booking = localBookings.find((b) => b.booking_ref === ref) ?? localBookings[0];
   const [cancelling, setCancelling] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  const handleDownloadPdf = async () => {
+    if (!booking) return;
+    setPdfBusy(true);
+    try {
+      await downloadBookingReceiptPdf(booking);
+      toast.success("Branded Booking Receipt PDF downloaded.");
+    } catch {
+      toast.error("Failed to generate PDF receipt.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const requestCancellation = async () => {
     if (!booking) return;
@@ -111,6 +126,14 @@ function ConfirmationContent() {
         <div className="flex flex-wrap gap-3 pt-4 border-t border-navy/8 no-print">
           <button
             type="button"
+            onClick={handleDownloadPdf}
+            disabled={pdfBusy}
+            className="h-10 px-5 rounded-full bg-gold hover:bg-gold-light text-navy text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Download className="w-4 h-4" /> {pdfBusy ? "Generating..." : t.pages.downloadPdf}
+          </button>
+          <button
+            type="button"
             onClick={() => window.print()}
             className="h-10 px-5 rounded-full bg-navy text-white text-xs font-semibold inline-flex items-center gap-1.5"
           >
@@ -118,7 +141,7 @@ function ConfirmationContent() {
           </button>
           <Link
             href="/dashboard/bookings"
-            className="h-10 px-5 rounded-full bg-gold text-navy text-xs font-semibold inline-flex items-center"
+            className="h-10 px-5 rounded-full border border-navy/15 text-navy text-xs font-semibold inline-flex items-center"
           >
             Go to Customer Dashboard
           </Link>

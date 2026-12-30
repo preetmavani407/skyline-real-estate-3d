@@ -1,17 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { MessageCircle, Plus } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { PageHero } from "@/components/shared/status-badge";
 import { useApp } from "@/components/providers/app-providers";
 import { SEED_SALES_REPS } from "@/lib/data/seed";
-import { formatINR } from "@/lib/utils";
+import { buildLeadWhatsAppUrl, formatINR } from "@/lib/utils";
 
 interface LeadRow {
   id: number;
   name: string;
+  phone: string;
   city: string;
   interest: string;
   stage: string;
@@ -20,15 +21,16 @@ interface LeadRow {
 }
 
 const INITIAL_LEADS: LeadRow[] = [
-  { id: 1, name: "Harshvardhan Desai", city: "Ahmedabad", interest: "3 BHK Residency", stage: "site_visit_done", rep: "Aarav Mehta", value: 16500000 },
-  { id: 2, name: "Neha & Kabir Singhania", city: "Mumbai", interest: "4 BHK Celestia", stage: "negotiation", rep: "Kavya Nair", value: 98000000 },
-  { id: 3, name: "Siddharth Rao", city: "Bengaluru", interest: "3 BHK Verde", stage: "contacted", rep: "Rohan Kulkarni", value: 38200000 },
-  { id: 4, name: "Devangi Shah", city: "Gandhinagar", interest: "2 BHK Aurelia", stage: "booked", rep: "Priya Patel", value: 13200000 },
-  { id: 5, name: "Manan Thakkar", city: "Ahmedabad", interest: "4 BHK Residency", stage: "new", rep: "Aarav Mehta", value: 26800000 },
+  { id: 1, name: "Harshvardhan Desai", phone: "9825041122", city: "Ahmedabad", interest: "3 BHK Residency", stage: "site_visit_done", rep: "Aarav Mehta", value: 16500000 },
+  { id: 2, name: "Neha & Kabir Singhania", phone: "9820054321", city: "Mumbai", interest: "4 BHK Celestia", stage: "negotiation", rep: "Kavya Nair", value: 98000000 },
+  { id: 3, name: "Siddharth Rao", phone: "9845098765", city: "Bengaluru", interest: "3 BHK Verde", stage: "contacted", rep: "Rohan Kulkarni", value: 38200000 },
+  { id: 4, name: "Devangi Shah", phone: "9909033445", city: "Gandhinagar", interest: "2 BHK Aurelia", stage: "booked", rep: "Priya Patel", value: 13200000 },
+  { id: 5, name: "Manan Thakkar", phone: "9898011223", city: "Ahmedabad", interest: "4 BHK Residency", stage: "new", rep: "Aarav Mehta", value: 26800000 },
 ];
 
 export default function SalesDashboardPage() {
-  const { t } = useApp();
+  const { t, language } = useApp();
+  const [waLang, setWaLang] = useState<"en" | "gu" | "hi">(language);
   const [leads, setLeads] = useState<LeadRow[]>(INITIAL_LEADS);
   const [form, setForm] = useState({
     fullName: "",
@@ -50,6 +52,7 @@ export default function SalesDashboardPage() {
             data?: Array<{
               id: number;
               full_name: string;
+              phone?: string;
               budget_max?: number;
               stage: string;
               notes?: string;
@@ -63,6 +66,7 @@ export default function SalesDashboardPage() {
               json.data.map((r) => ({
                 id: r.id,
                 name: r.full_name,
+                phone: r.phone ?? "",
                 city: r.projects?.city ?? "India",
                 interest: r.notes ?? r.projects?.name ?? "Luxury Residence",
                 stage: r.stage,
@@ -94,6 +98,7 @@ export default function SalesDashboardPage() {
         {
           id: json.lead?.id ?? Date.now(),
           name: form.fullName,
+          phone: form.phone,
           city: form.city,
           interest: form.interest,
           stage: "new",
@@ -241,12 +246,29 @@ export default function SalesDashboardPage() {
         </form>
 
         <div className="bg-white rounded-3xl border border-navy/8 overflow-x-auto">
-          <div className="p-5 border-b border-navy/8">
+          <div className="p-5 border-b border-navy/8 flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-display text-lg font-semibold text-navy">
               Active Leads Pipeline ({leads.length})
             </h3>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-[#64748B] font-medium">WhatsApp Template:</span>
+              {(["en", "gu", "hi"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setWaLang(code)}
+                  className={`px-2.5 py-1 rounded-full font-semibold transition-colors ${
+                    waLang === code
+                      ? "bg-emerald-600 text-white"
+                      : "bg-alabaster text-[#4A5568] hover:bg-navy/10"
+                  }`}
+                >
+                  {code === "en" ? "EN" : code === "gu" ? "ગુજરાતી" : "हिन्दी"}
+                </button>
+              ))}
+            </div>
           </div>
-          <table className="w-full text-left text-xs min-w-185">
+          <table className="w-full text-left text-xs min-w-210">
             <thead className="bg-alabaster text-[#64748B] uppercase text-[10px]">
               <tr>
                 <th className="py-3 px-4">Lead</th>
@@ -254,6 +276,7 @@ export default function SalesDashboardPage() {
                 <th className="py-3 px-4">Est. Value</th>
                 <th className="py-3 px-4">Assigned Advisor</th>
                 <th className="py-3 px-4">Stage</th>
+                <th className="py-3 px-4 text-right">Follow-Up</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-navy/6">
@@ -304,6 +327,16 @@ export default function SalesDashboardPage() {
                       <option value="booked">Booked</option>
                       <option value="lost">Lost</option>
                     </select>
+                  </td>
+                  <td className="py-3 px-4 text-right">
+                    <a
+                      href={buildLeadWhatsAppUrl(lead.phone, lead.name, lead.interest, waLang)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="h-8 px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp ({waLang.toUpperCase()})
+                    </a>
                   </td>
                 </tr>
               ))}

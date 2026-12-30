@@ -14,6 +14,7 @@ import { getProjectBySlug } from "@/lib/data/repository";
 import { SEED_AMENITIES } from "@/lib/data/seed";
 import { ApartmentCard } from "@/components/shared/apartment-card";
 import { buildWhatsAppUrl, formatIndianDate, formatINR } from "@/lib/utils";
+import { projectJsonLd, safeJsonLd } from "@/lib/seo-schema";
 
 export default async function ProjectDetailsPage({
   params,
@@ -31,6 +32,10 @@ export default async function ProjectDetailsPage({
 
   return (
     <div className="pt-18 bg-alabaster">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(projectJsonLd(project)) }}
+      />
       {/* Hero Banner */}
       <section className="relative h-115 bg-navy-deep text-white overflow-hidden">
         <img

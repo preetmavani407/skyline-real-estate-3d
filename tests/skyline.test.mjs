@@ -102,8 +102,31 @@ test("Storage upload validates allowed buckets, extensions, MIME types, and size
 
 test("Multi-language dictionary covers EN, GU, and HI inner page strings", () => {
   const i18n = fs.readFileSync(path.join(root, "src/lib/i18n.ts"), "utf8");
-  const pagesMatches = i18n.match(/exploreTitle:/g) ?? [];
-  assert.ok(pagesMatches.length >= 4, `Expected interface + 3 locales with exploreTitle, got ${pagesMatches.length}`);
+  for (const key of ["exploreTitle:", "adminTitle:", "pricingTitle:", "downloadPdf:", "shareWhatsApp:"]) {
+    const matches = i18n.match(new RegExp(key, "g")) ?? [];
+    assert.ok(matches.length >= 4, `Expected interface + 3 locales with ${key}, got ${matches.length}`);
+  }
+});
+
+test("Pro modules exist: India cost sheet, PDF generator, SEO JSON-LD, WhatsApp lead templates", () => {
+  const cost = fs.readFileSync(path.join(root, "src/lib/india-cost-sheet.ts"), "utf8");
+  assert.match(cost, /femaleRegistrationWaiver:\s*true/);
+  assert.match(cost, /registrationCapINR:\s*30000/);
+  assert.match(cost, /isReadyToMove \? 0 : rule\.underConstructionGstPercent/);
+
+  const pdf = fs.readFileSync(path.join(root, "src/lib/pdf-generator.ts"), "utf8");
+  assert.match(pdf, /import\("jspdf"\)/);
+  assert.match(pdf, /downloadBookingReceiptPdf/);
+  assert.match(pdf, /downloadCostSheetPdf/);
+  assert.match(pdf, /downloadAllotmentSummaryPdf/);
+
+  const seo = fs.readFileSync(path.join(root, "src/lib/seo-schema.ts"), "utf8");
+  assert.match(seo, /replace\(\/</g, "JSON-LD serializer must escape '<' to prevent XSS");
+  assert.match(seo, /RealEstateAgent/);
+  assert.match(seo, /AggregateOffer/);
+
+  const utils = fs.readFileSync(path.join(root, "src/lib/utils.ts"), "utf8");
+  assert.match(utils, /buildLeadWhatsAppUrl/);
 });
 
 test("Indian phone regex and EMI amortization math correctness", () => {

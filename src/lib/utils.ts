@@ -56,6 +56,25 @@ export function buildWhatsAppUrl(message: string): string {
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 
+/**
+ * Build a WhatsApp follow-up URL targeting a specific Indian buyer phone number.
+ */
+export function buildLeadWhatsAppUrl(
+  phone: string,
+  name: string,
+  interest: string,
+  lang: "en" | "gu" | "hi" = "en"
+): string {
+  const digits = phone.replace(/\D/g, "");
+  const normalized = digits.length === 10 ? `91${digits}` : digits || "919825012345";
+  const templates: Record<"en" | "gu" | "hi", string> = {
+    en: `Hello ${name}, greetings from SKYLINE Residences! Thank you for your interest in ${interest}. Would you like a live 3D walkthrough or private site visit this week?`,
+    gu: `નમસ્તે ${name}, SKYLINE Residences તરફથી શુભેચ્છાઓ! ${interest} માટેની તમારી પૂછપરછ બદલ આભાર. શું આ અઠવાડિયે 3D વોકથ્રુ કે સાઇટ વિઝિટ ગોઠવીએ?`,
+    hi: `नमस्ते ${name}, SKYLINE Residences की ओर से शुभकामनाएं! ${interest} में आपकी रुचि के लिए धन्यवाद। क्या इस सप्ताह लाइव 3D वॉकथ्रू या साइट विज़िट शेड्यूल करें?`,
+  };
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(templates[lang])}`;
+}
+
 export const STATUS_CONFIG: Record<
   ApartmentStatus,
   {

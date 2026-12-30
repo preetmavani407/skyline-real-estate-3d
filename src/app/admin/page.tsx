@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { useApp } from "@/components/providers/app-providers";
 import {
   SEED_APARTMENTS,
   SEED_BUILDERS,
@@ -73,11 +74,17 @@ const NAV_ITEMS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<
 ];
 
 export default function AdminDashboardPage() {
+  const { t } = useApp();
   const [tab, setTab] = useState<AdminTab>("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const [statusOverrides, setStatusOverrides] = useState<Record<number, ApartmentStatus>>({});
   const [priceOverrides, setPriceOverrides] = useState<Record<number, number>>({});
+  const [priceHistory, setPriceHistory] = useState<
+    Array<{ time: string; unit: string; detail: string }>
+  >([
+    { time: "Initial Catalog", unit: "All Towers", detail: "Baseline RERA-linked prices loaded across 278 apartments" },
+  ]);
   const [filterProject, setFilterProject] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
   const [searchText, setSearchText] = useState("");
@@ -228,6 +235,31 @@ export default function AdminDashboardPage() {
     };
   });
 
+  const towerAvailability = SEED_TOWERS.map((tw) => {
+    const units = SEED_APARTMENTS.filter(
+      (a) => a.project_slug === tw.project_slug && a.tower_code === tw.code
+    );
+    const bucket = { available: 0, reserved: 0, booked: 0, sold: 0 };
+    units.forEach((u) => bucket[statusOverrides[u.id] ?? u.status]++);
+    return {
+      tower: `${tw.project_slug.replace("skyline-", "").slice(0, 4).toUpperCase()}-${tw.code}`,
+      Available: bucket.available,
+      Reserved: bucket.reserved,
+      Booked: bucket.booked,
+      Sold: bucket.sold,
+    };
+  });
+
+  const bhkDemand = [1, 2, 3, 4].map((bhk) => {
+    const units = SEED_APARTMENTS.filter((a) => a.bhk === bhk);
+    const occupied = units.filter((u) => {
+      const s = statusOverrides[u.id] ?? u.status;
+      return s === "booked" || s === "sold";
+    }).length;
+    const avail = units.filter((u) => (statusOverrides[u.id] ?? u.status) === "available").length;
+    return { label: `${bhk} BHK`, Occupied: occupied, Available: avail };
+  });
+
   const visibleUnits = liveInventory.slice(0, 40);
   const allVisibleSelected =
     visibleUnits.length > 0 && visibleUnits.every((u) => selectedIds.includes(u.id));
@@ -286,6 +318,14 @@ export default function AdminDashboardPage() {
           });
           return next;
         });
+        setPriceHistory((prev) => [
+          {
+            time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+            unit: `${selectedIds.length} Units`,
+            detail: `Bulk adjustment ${bulkPct >= 0 ? "+" : ""}${bulkPct}% (${json.mode === "supabase" ? "Supabase" : "Session"})`,
+          },
+          ...prev,
+        ].slice(0, 12));
       }
 
       toast.success(
@@ -360,10 +400,10 @@ export default function AdminDashboardPage() {
       <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-navy text-white border-r border-gold/20 sticky top-18 h-[calc(100vh-72px)]">
         <div className="p-6 border-b border-white/10">
           <div className="text-[10px] uppercase tracking-[0.22em] text-gold font-semibold">
-            Enterprise Console
+            {t.pages.adminEyebrow}
           </div>
           <h1 className="font-display text-lg font-semibold mt-1">
-            Admin Control Center
+            {t.pages.adminTitle}
           </h1>
         </div>
         <nav className="flex-1 p-4 space-y-1">
@@ -570,6 +610,46 @@ export default function AdminDashboardPage() {
                   </ResponsiveContainer>
                 </div>
               </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-white rounded-3xl p-6 border border-navy/8">
+                  <h3 className="font-display text-lg font-semibold text-navy mb-4">
+                    Tower-Wise Availability
+                  </h3>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={towerAvailability}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                        <XAxis dataKey="tower" tick={{ fontSize: 11 }} />
+                        <YAxis tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        <Bar dataKey="Available" stackId="a" fill="#10B981" />
+                        <Bar dataKey="Reserved" stackId="a" fill="#F59E0B" />
+                        <Bar dataKey="Booked" stackId="a" fill="#EF4444" />
+                        <Bar dataKey="Sold" stackId="a" fill="#64748B" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-3xl p-6 border border-navy/8">
+                  <h3 className="font-display text-lg font-semibold text-navy mb-4">
+                    BHK Demand vs. Remaining Supply
+                  </h3>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={bhkDemand}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                        <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                        <YAxis tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        <Bar dataKey="Occupied" fill="#C9A96E" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="Available" fill="#0B1324" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -700,12 +780,21 @@ export default function AdminDashboardPage() {
                           <input aria-label="Unit total price in INR"
                             type="number"
                             value={a.total_price}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              const nextVal = Number(e.target.value) || a.total_price;
                               setPriceOverrides((p) => ({
                                 ...p,
-                                [a.id]: Number(e.target.value) || a.total_price,
-                              }))
-                            }
+                                [a.id]: nextVal,
+                              }));
+                              setPriceHistory((prev) => [
+                                {
+                                  time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+                                  unit: a.flat_number,
+                                  detail: `Updated to ${formatINR(nextVal)}`,
+                                },
+                                ...prev,
+                              ].slice(0, 12));
+                            }}
                             className="w-32 h-8 px-2 rounded-lg border border-navy/15 text-xs tabular-nums"
                           />
                         </td>
@@ -730,6 +819,23 @@ export default function AdminDashboardPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="bg-white rounded-3xl p-5 border border-navy/8 space-y-2.5">
+                <h4 className="font-display text-sm font-semibold text-navy">
+                  Price Change History (Recent Session Log)
+                </h4>
+                <div className="space-y-2 text-xs">
+                  {priceHistory.map((ev, idx) => (
+                    <div key={`${ev.time}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-alabaster">
+                      <span>
+                        <strong className="text-navy mr-2">{ev.unit}</strong>
+                        <span className="text-[#4A5568]">{ev.detail}</span>
+                      </span>
+                      <span className="text-[#64748B] tabular-nums">{ev.time}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}

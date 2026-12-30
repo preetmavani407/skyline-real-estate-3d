@@ -9,12 +9,16 @@ import {
   Compass,
   Heart,
   LayoutGrid,
+  Link2,
   MessageCircle,
   Scale,
 } from "lucide-react";
+import { toast } from "sonner";
 import { PageHero, StatusBadge } from "@/components/shared/status-badge";
+import { CostSheetCalculator } from "@/components/shared/cost-sheet-calculator";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_APARTMENTS } from "@/lib/data/seed";
+import { SEED_APARTMENTS, SEED_PROJECTS } from "@/lib/data/seed";
+import type { IndianTaxState } from "@/lib/india-cost-sheet";
 import { buildWhatsAppUrl, calculateEMI, formatINR } from "@/lib/utils";
 
 export default function FlatDetailsPage() {
@@ -22,7 +26,7 @@ export default function FlatDetailsPage() {
   const id = Number(params.id);
   const apt = SEED_APARTMENTS.find((a) => a.id === id);
 
-  const { markViewed, isWishlisted, toggleWishlist, compareIds, toggleCompare } =
+  const { markViewed, isWishlisted, toggleWishlist, compareIds, toggleCompare, t } =
     useApp();
 
   useEffect(() => {
@@ -50,6 +54,23 @@ export default function FlatDetailsPage() {
   const emi = calculateEMI(apt.total_price * 0.8, 8.65, 20);
   const saved = isWishlisted(apt.id);
   const compared = compareIds.includes(apt.id);
+  const parentProject = SEED_PROJECTS.find((p) => p.slug === apt.project_slug);
+  const taxState: IndianTaxState =
+    parentProject?.state === "Maharashtra" || parentProject?.state === "Karnataka"
+      ? parentProject.state
+      : "Gujarat";
+  const shareUrl =
+    typeof window !== "undefined"
+      ? window.location.href
+      : `https://skyline-real-estate-3d.vercel.app/flats/${apt.id}`;
+  const handleCopyShare = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success(t.pages.linkCopied);
+    } catch {
+      toast.error("Could not copy link.");
+    }
+  };
 
   return (
     <div>
@@ -157,6 +178,20 @@ export default function FlatDetailsPage() {
               </div>
             </Link>
           </div>
+
+          <CostSheetCalculator
+            initialValue={apt.total_price}
+            initialState={taxState}
+            initialReadyToMove={parentProject?.status === "ready_to_move"}
+            projectName={apt.project_name}
+            unitLabel={apt.flat_number}
+            reraId={parentProject?.rera_id}
+            floorRiseCharge={apt.floor_rise_charge}
+            plcCharge={apt.plc_charge}
+            parkingSlots={apt.parking_slots}
+            allowSlider={false}
+            compact
+          />
         </div>
 
         {/* Sticky Booking & Pricing Summary */}
@@ -255,14 +290,21 @@ export default function FlatDetailsPage() {
 
             <a
               href={buildWhatsAppUrl(
-                `Hello SKYLINE, I am interested in ${apt.project_name} unit ${apt.flat_number} (${apt.configuration_label}).`
+                `Hello SKYLINE, I am interested in ${apt.project_name} unit ${apt.flat_number} (${apt.configuration_label}). View: ${shareUrl}`
               )}
               target="_blank"
               rel="noreferrer"
               className="w-full h-10 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-2"
             >
-              <MessageCircle className="w-4 h-4" /> WhatsApp Enquiry
+              <MessageCircle className="w-4 h-4" /> {t.pages.shareWhatsApp}
             </a>
+            <button
+              type="button"
+              onClick={handleCopyShare}
+              className="w-full h-9 rounded-full border border-navy/15 hover:border-gold text-navy text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+            >
+              <Link2 className="w-3.5 h-3.5" /> {t.pages.copyLink}
+            </button>
           </div>
         </aside>
       </section>
