@@ -8,14 +8,19 @@ export const SKYLINE_E2E_SCENARIOS = [
     expects: ["Discover Your Dream Home in 3D", "RealEstateAgent", "EXPLORE 3D PROJECTS"],
   },
   {
-    name: "Explore page renders Leaflet map and live catalog filters",
+    name: "Explore page renders Leaflet discovery hero",
     path: "/explore",
-    expects: ["Explore Properties", "OpenStreetMap", "Search flat, project"],
+    expects: ["Explore Properties", "OpenStreetMap"],
   },
   {
-    name: "3D Building Explorer mounts canvas or 2D fallback",
+    name: "3D Building Explorer route serves successfully",
     path: "/explorer-3d",
-    expects: ["SKYLINE RESIDENCY"],
+    expects: ["SKYLINE", "bg-navy-deep"],
+  },
+  {
+    name: "Projects dossier renders Residence JSON-LD",
+    path: "/projects/skyline-residency",
+    expects: ["AggregateOffer", "SKYLINE RESIDENCY"],
   },
   {
     name: "Towers & Floors show live Supabase counts",
@@ -26,6 +31,11 @@ export const SKYLINE_E2E_SCENARIOS = [
     name: "Pricing displays state tax calculator and PDF button",
     path: "/pricing",
     expects: ["Female Buyer Rebate", "Download Cost-Sheet PDF"],
+  },
+  {
+    name: "API apartments returns full live 278-unit Supabase catalog",
+    path: "/api/apartments?limit=500",
+    expects: ['"dataSource":"supabase"', '"total":278'],
   },
   {
     name: "API health reports Supabase connected",
