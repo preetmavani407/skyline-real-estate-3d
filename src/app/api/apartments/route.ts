@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     status: sp.get("status") ?? undefined,
     sort: sp.get("sort") ?? undefined,
     page: Math.max(1, Number(sp.get("page") ?? 1)),
-    limit: Math.min(250, Math.max(1, Number(sp.get("limit") ?? 24))),
+    limit: Math.min(500, Math.max(1, Number(sp.get("limit") ?? 24))),
   });
 
   return NextResponse.json(result);

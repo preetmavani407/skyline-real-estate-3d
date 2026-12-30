@@ -17,14 +17,15 @@ import { toast } from "sonner";
 import { PageHero, StatusBadge } from "@/components/shared/status-badge";
 import { CostSheetCalculator } from "@/components/shared/cost-sheet-calculator";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_APARTMENTS, SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import type { IndianTaxState } from "@/lib/india-cost-sheet";
 import { buildWhatsAppUrl, calculateEMI, formatINR } from "@/lib/utils";
 
 export default function FlatDetailsPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
-  const apt = SEED_APARTMENTS.find((a) => a.id === id);
+  const { projects, apartments, isLoading } = useLiveCatalog();
+  const apt = apartments.find((a) => a.id === id);
 
   const { markViewed, isWishlisted, toggleWishlist, compareIds, toggleCompare, t } =
     useApp();
@@ -32,6 +33,14 @@ export default function FlatDetailsPage() {
   useEffect(() => {
     if (apt) markViewed(apt.id);
   }, [apt, markViewed]);
+
+  if (!apt && isLoading) {
+    return (
+      <div className="pt-36 pb-20 text-center px-4 text-sm text-[#64748B]">
+        Loading live unit dossier…
+      </div>
+    );
+  }
 
   if (!apt) {
     return (
@@ -54,7 +63,7 @@ export default function FlatDetailsPage() {
   const emi = calculateEMI(apt.total_price * 0.8, 8.65, 20);
   const saved = isWishlisted(apt.id);
   const compared = compareIds.includes(apt.id);
-  const parentProject = SEED_PROJECTS.find((p) => p.slug === apt.project_slug);
+  const parentProject = projects.find((p) => p.slug === apt.project_slug);
   const taxState: IndianTaxState =
     parentProject?.state === "Maharashtra" || parentProject?.state === "Karnataka"
       ? parentProject.state

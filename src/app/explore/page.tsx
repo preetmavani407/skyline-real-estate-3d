@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { PageHero } from "@/components/shared/status-badge";
 import { ApartmentCard } from "@/components/shared/apartment-card";
-import { SEED_APARTMENTS, SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { useApp } from "@/components/providers/app-providers";
 
 const PropertyMapLeaflet = dynamic(
@@ -31,6 +31,7 @@ const PropertyMapLeaflet = dynamic(
 
 function ExploreContent() {
   const sp = useSearchParams();
+  const { projects, apartments } = useLiveCatalog();
   const { recentlyViewedIds, recentSearches, addRecentSearch, clearRecentSearches } = useApp();
 
   const [q, setQ] = useState(sp.get("q") ?? "");
@@ -49,7 +50,7 @@ function ExploreContent() {
   }>({ loading: false });
 
   const filtered = useMemo(() => {
-    let list = [...SEED_APARTMENTS];
+    let list = [...apartments];
     if (q.trim()) {
       const s = q.trim().toLowerCase();
       list = list.filter(
@@ -72,7 +73,7 @@ function ExploreContent() {
     else list.sort((a, b) => a.total_price - b.total_price);
 
     return list;
-  }, [q, city, bhk, maxPrice, status, sort]);
+  }, [apartments, q, city, bhk, maxPrice, status, sort]);
 
   const pageSize = 12;
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -122,7 +123,7 @@ function ExploreContent() {
   };
 
   const recentlyViewed = recentlyViewedIds
-    .map((id) => SEED_APARTMENTS.find((a) => a.id === id))
+    .map((id) => apartments.find((a) => a.id === id))
     .filter(Boolean)
     .slice(0, 3);
 
@@ -283,7 +284,7 @@ function ExploreContent() {
             </button>
           </div>
           <PropertyMapLeaflet
-            projects={SEED_PROJECTS}
+            projects={projects}
             activeCity={city}
             onSelectCity={(c) => {
               setCity(c);

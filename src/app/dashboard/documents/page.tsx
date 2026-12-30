@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { PageHero } from "@/components/shared/status-badge";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import {
   downloadAllotmentSummaryPdf,
   downloadBookingReceiptPdf,
@@ -15,11 +15,12 @@ import {
 import { formatIndianDate } from "@/lib/utils";
 
 export default function MyDocumentsPage() {
+  const { projects } = useLiveCatalog();
   const { localBookings, t } = useApp();
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const downloadProjectPdf = async (slug: string) => {
-    const p = SEED_PROJECTS.find((x) => x.slug === slug);
+    const p = projects.find((x) => x.slug === slug);
     if (!p) return;
     setBusyKey(slug);
     try {
@@ -98,7 +99,7 @@ export default function MyDocumentsPage() {
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {SEED_PROJECTS.map((p) => (
+          {projects.map((p) => (
             <div
               key={p.slug}
               className="bg-white rounded-3xl p-6 border border-navy/8 flex flex-col justify-between gap-4"

@@ -107,7 +107,11 @@ export async function getProjectBySlug(slug: string): Promise<{
     return { project: null, towers: [], apartments: [], meta };
   }
   const towers = SEED_TOWERS.filter((t) => t.project_slug === slug);
-  const apartments = SEED_APARTMENTS.filter((a) => a.project_slug === slug);
+  const liveUnits = await getApartmentsLive({ project: slug, limit: 500 });
+  const apartments =
+    liveUnits.meta.dataSource === "supabase" && liveUnits.data.length > 0
+      ? liveUnits.data
+      : SEED_APARTMENTS.filter((a) => a.project_slug === slug);
   return { project, towers, apartments, meta };
 }
 
@@ -134,7 +138,7 @@ export async function getApartmentsLive(params: {
   meta: CatalogMeta;
 }> {
   const page = Math.max(1, params.page ?? 1);
-  const limit = Math.min(250, Math.max(1, params.limit ?? 24));
+  const limit = Math.min(500, Math.max(1, params.limit ?? 24));
   const start = (page - 1) * limit;
 
   if (isSupabaseConfigured()) {

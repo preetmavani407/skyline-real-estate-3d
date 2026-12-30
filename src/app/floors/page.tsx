@@ -5,23 +5,24 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Box } from "lucide-react";
 import { PageHero } from "@/components/shared/status-badge";
-import { SEED_APARTMENTS, SEED_PROJECTS, SEED_TOWERS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { STATUS_CONFIG, formatINR } from "@/lib/utils";
 
 function FloorsContent() {
   const sp = useSearchParams();
+  const { projects, towers: allTowers, apartments } = useLiveCatalog();
   const [projectSlug, setProjectSlug] = useState(
     sp.get("project") ?? "skyline-residency"
   );
   const towers = useMemo(
-    () => SEED_TOWERS.filter((t) => t.project_slug === projectSlug),
-    [projectSlug]
+    () => allTowers.filter((t) => t.project_slug === projectSlug),
+    [allTowers, projectSlug]
   );
   const [towerCode, setTowerCode] = useState(sp.get("tower") ?? towers[0]?.code ?? "A");
   const activeTower = towers.find((t) => t.code === towerCode) ?? towers[0];
 
   const floors = useMemo(() => {
-    const units = SEED_APARTMENTS.filter(
+    const units = apartments.filter(
       (a) => a.project_slug === projectSlug && a.tower_code === activeTower?.code
     );
     const maxF = activeTower?.total_floors ?? 15;
@@ -31,7 +32,7 @@ function FloorsContent() {
         .filter((u) => u.floor_number === f)
         .sort((a, b) => a.unit_slot - b.unit_slot),
     }));
-  }, [projectSlug, activeTower]);
+  }, [apartments, projectSlug, activeTower]);
 
   return (
     <div className="max-w-360 mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
@@ -42,12 +43,12 @@ function FloorsContent() {
             onChange={(e) => {
               const slug = e.target.value;
               setProjectSlug(slug);
-              const first = SEED_TOWERS.find((t) => t.project_slug === slug);
+              const first = allTowers.find((t) => t.project_slug === slug);
               if (first) setTowerCode(first.code);
             }}
             className="h-10 px-3.5 rounded-xl bg-alabaster border border-navy/15 text-sm font-semibold outline-none"
           >
-            {SEED_PROJECTS.map((p) => (
+            {projects.map((p) => (
               <option key={p.slug} value={p.slug}>
                 {p.name} ({p.city})
               </option>

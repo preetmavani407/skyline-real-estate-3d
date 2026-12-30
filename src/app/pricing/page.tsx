@@ -5,10 +5,12 @@ import { CheckCircle2 } from "lucide-react";
 import { PageHero } from "@/components/shared/status-badge";
 import { CostSheetCalculator } from "@/components/shared/cost-sheet-calculator";
 import { useApp } from "@/components/providers/app-providers";
-import { PAYMENT_PLANS, SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
+import { PAYMENT_PLANS } from "@/lib/data/seed";
 import { formatINR } from "@/lib/utils";
 
 export default function PricingPage() {
+  const { projects } = useLiveCatalog();
   const { t } = useApp();
 
   return (
@@ -22,7 +24,7 @@ export default function PricingPage() {
       <section className="max-w-360 mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
         {/* Project Price Bands */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-          {SEED_PROJECTS.map((p) => (
+          {projects.map((p) => (
             <div key={p.id} className="bg-white rounded-3xl p-6 border border-navy/8 space-y-3">
               <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-dark">
                 {p.city}

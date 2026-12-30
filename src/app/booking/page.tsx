@@ -7,12 +7,8 @@ import { Check, Lock, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { PageHero, StatusBadge } from "@/components/shared/status-badge";
 import { useApp } from "@/components/providers/app-providers";
-import {
-  PAYMENT_PLANS,
-  SEED_APARTMENTS,
-  SEED_PROJECTS,
-  SEED_TOWERS,
-} from "@/lib/data/seed";
+import { PAYMENT_PLANS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { calculateIndiaCostSheet, type IndianTaxState } from "@/lib/india-cost-sheet";
 import { formatINR, isValidIndianPhone } from "@/lib/utils";
 import type { BookingRecord, PaymentPlan } from "@/types/database";
@@ -28,10 +24,11 @@ function BookingContent() {
   const sp = useSearchParams();
   const router = useRouter();
   const { addLocalBooking } = useApp();
+  const { projects: allProjects, towers: allTowers, apartments: allApartments } = useLiveCatalog();
 
   const initialAptId = sp.get("apartment") ? Number(sp.get("apartment")) : null;
   const initialApt = initialAptId
-    ? SEED_APARTMENTS.find((a) => a.id === initialAptId)
+    ? allApartments.find((a) => a.id === initialAptId)
     : undefined;
 
   const [step, setStep] = useState(initialApt ? 1 : 0);
@@ -83,33 +80,33 @@ function BookingContent() {
   }, [step, projectSlug, towerCode, floorNum, aptId]);
 
   const cityProjects = useMemo(
-    () => SEED_PROJECTS.filter((p) => p.city === city),
-    [city]
+    () => allProjects.filter((p) => p.city === city),
+    [allProjects, city]
   );
   const towers = useMemo(
-    () => SEED_TOWERS.filter((t) => t.project_slug === projectSlug),
-    [projectSlug]
+    () => allTowers.filter((t) => t.project_slug === projectSlug),
+    [allTowers, projectSlug]
   );
   const activeTower = towers.find((t) => t.code === towerCode) ?? towers[0];
   const floorUnits = useMemo(
     () =>
-      SEED_APARTMENTS.filter(
+      allApartments.filter(
         (a) =>
           a.project_slug === projectSlug &&
           a.tower_code === activeTower?.code &&
           a.floor_number === floorNum
       ),
-    [projectSlug, activeTower, floorNum]
+    [allApartments, projectSlug, activeTower, floorNum]
   );
   const selectedApt =
     floorUnits.find((a) => a.id === aptId) ??
-    SEED_APARTMENTS.find((a) => a.id === aptId && a.project_slug === projectSlug) ??
+    allApartments.find((a) => a.id === aptId && a.project_slug === projectSlug) ??
     floorUnits.find((a) => a.status === "available") ??
     floorUnits[0] ??
-    SEED_APARTMENTS[0];
+    allApartments[0];
 
   const selectedProject =
-    SEED_PROJECTS.find((p) => p.slug === selectedApt.project_slug) ?? SEED_PROJECTS[0];
+    allProjects.find((p) => p.slug === selectedApt.project_slug) ?? allProjects[0];
   const taxState: IndianTaxState =
     selectedProject.state === "Maharashtra" || selectedProject.state === "Karnataka"
       ? selectedProject.state
@@ -233,13 +230,13 @@ function BookingContent() {
                     onChange={(e) => {
                       const c = e.target.value;
                       setCity(c);
-                      const firstP = SEED_PROJECTS.find((p) => p.city === c);
+                      const firstP = allProjects.find((p) => p.city === c);
                       if (firstP) {
                         setProjectSlug(firstP.slug);
-                        const firstT = SEED_TOWERS.find((t) => t.project_slug === firstP.slug);
+                        const firstT = allTowers.find((t) => t.project_slug === firstP.slug);
                         if (firstT) setTowerCode(firstT.code);
                         setFloorNum(1);
-                        const firstUnit = SEED_APARTMENTS.find(
+                        const firstUnit = allApartments.find(
                           (a) => a.project_slug === firstP.slug && a.status === "available"
                         );
                         if (firstUnit) {
@@ -262,7 +259,7 @@ function BookingContent() {
                     value={projectSlug}
                     onChange={(e) => {
                       setProjectSlug(e.target.value);
-                      const firstT = SEED_TOWERS.find((t) => t.project_slug === e.target.value);
+                      const firstT = allTowers.find((t) => t.project_slug === e.target.value);
                       if (firstT) setTowerCode(firstT.code);
                       setFloorNum(1);
                     }}

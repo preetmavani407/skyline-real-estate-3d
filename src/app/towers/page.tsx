@@ -1,10 +1,18 @@
 import Link from "next/link";
 import { Box, Building2, Layers } from "lucide-react";
 import { PageHero } from "@/components/shared/status-badge";
-import { SEED_APARTMENTS, SEED_PROJECTS, SEED_TOWERS } from "@/lib/data/seed";
+import { getApartmentsLive, getProjects } from "@/lib/data/repository";
+import { SEED_TOWERS } from "@/lib/data/seed";
 import { formatIndianDate, formatINR } from "@/lib/utils";
 
-export default function TowersPage() {
+export const dynamic = "force-dynamic";
+
+export default async function TowersPage() {
+  const [{ projects }, { data: allApartments, meta }] = await Promise.all([
+    getProjects(),
+    getApartmentsLive({ limit: 500 }),
+  ]);
+
   return (
     <div>
       <PageHero
@@ -13,8 +21,35 @@ export default function TowersPage() {
         subtitle="Compare live availability across every tower before drilling into floor-by-floor elevation stacks or the real-time 3D explorer."
       />
       <section className="max-w-360 mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
-        {SEED_PROJECTS.map((project) => {
-          const towers = SEED_TOWERS.filter((t) => t.project_slug === project.slug);
+        {projects.map((project) => {
+          const towers =
+            meta.dataSource === "supabase"
+              ? Array.from(
+                  new Map(
+                    allApartments
+                      .filter((a) => a.project_slug === project.slug)
+                      .map((a) => [
+                        a.tower_code,
+                        {
+                          id: a.tower_id,
+                          code: a.tower_code,
+                          name: a.tower_name,
+                          total_floors: Math.max(
+                            ...allApartments
+                              .filter((u) => u.project_slug === project.slug && u.tower_code === a.tower_code)
+                              .map((u) => u.floor_number)
+                          ),
+                          units_per_floor: Math.max(
+                            ...allApartments
+                              .filter((u) => u.project_slug === project.slug && u.tower_code === a.tower_code)
+                              .map((u) => u.unit_slot)
+                          ),
+                          possession_date: project.possession_date,
+                        },
+                      ])
+                  ).values()
+                ).sort((a, b) => a.code.localeCompare(b.code))
+              : SEED_TOWERS.filter((t) => t.project_slug === project.slug);
           return (
             <div key={project.id} className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-2">
@@ -35,7 +70,7 @@ export default function TowersPage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {towers.map((t) => {
-                  const units = SEED_APARTMENTS.filter(
+                  const units = allApartments.filter(
                     (a) => a.project_slug === project.slug && a.tower_code === t.code
                   );
                   const counts = {

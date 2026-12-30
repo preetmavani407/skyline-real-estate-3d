@@ -4,17 +4,18 @@ import React, { useState } from "react";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { PageHero } from "@/components/shared/status-badge";
-import { SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { useApp } from "@/components/providers/app-providers";
 import { buildWhatsAppUrl } from "@/lib/utils";
 
 export default function ContactPage() {
+  const { projects } = useLiveCatalog();
   const { language } = useApp();
   const [form, setForm] = useState({
     fullName: "",
     email: "",
     phone: "",
-    projectId: SEED_PROJECTS[0].id,
+    projectId: 0,
     message: "",
   });
   const [loading, setLoading] = useState(false);
@@ -28,6 +29,7 @@ export default function ContactPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          projectId: form.projectId || projects[0]?.id || 4,
           source: "website",
           preferredLanguage: language,
         }),
@@ -110,11 +112,11 @@ export default function ContactPage() {
               className="h-11 px-4 rounded-xl bg-alabaster border border-navy/15 text-sm outline-none focus:border-gold"
             />
             <select aria-label="Select project"
-              value={form.projectId}
+              value={form.projectId || projects[0]?.id || ""}
               onChange={(e) => setForm({ ...form, projectId: Number(e.target.value) })}
               className="h-11 px-3 rounded-xl bg-alabaster border border-navy/15 text-sm outline-none"
             >
-              {SEED_PROJECTS.map((p) => (
+              {projects.map((p) => (
                 <option key={p.id} value={p.id}>{p.name} ({p.city})</option>
               ))}
             </select>

@@ -6,12 +6,13 @@ import { Box, CheckCircle2, ImagePlus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { PageHero, StatusBadge } from "@/components/shared/status-badge";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_APARTMENTS, SEED_BUILDERS, SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { formatINR } from "@/lib/utils";
 
 export default function BuilderDashboardPage() {
   const { t } = useApp();
-  const [selectedBuilderId, setSelectedBuilderId] = useState(1);
+  const { projects: allProjects, apartments: allApartments, builders: allBuilders, isLive } = useLiveCatalog();
+  const [selectedBuilderId, setSelectedBuilderId] = useState<number | null>(null);
   const [uploading, setUploading] = useState<"models-3d" | "project-media" | "floor-plans" | null>(null);
   const [lastUpload, setLastUpload] = useState<{
     bucket: string;
@@ -21,8 +22,12 @@ export default function BuilderDashboardPage() {
   } | null>(null);
   const [progressOverrides, setProgressOverrides] = useState<Record<number, number>>({});
 
-  const builderProjects = SEED_PROJECTS.filter((p) => p.builder_id === selectedBuilderId);
-  const builderUnits = SEED_APARTMENTS.filter((a) =>
+  const activeBuilderId =
+    selectedBuilderId && allBuilders.some((b) => b.id === selectedBuilderId)
+      ? selectedBuilderId
+      : (allBuilders[0]?.id ?? 1);
+  const builderProjects = allProjects.filter((p) => p.builder_id === activeBuilderId);
+  const builderUnits = allApartments.filter((a) =>
     builderProjects.some((p) => p.id === a.project_id)
   );
 
@@ -89,11 +94,11 @@ export default function BuilderDashboardPage() {
         subtitle={t.pages.builderSubtitle}
       >
         <select aria-label="Select builder"
-          value={selectedBuilderId}
+          value={activeBuilderId}
           onChange={(e) => setSelectedBuilderId(Number(e.target.value))}
           className="h-10 px-4 rounded-full bg-white/10 border border-gold/40 text-xs font-semibold text-white outline-none"
         >
-          {SEED_BUILDERS.map((b) => (
+          {allBuilders.map((b) => (
             <option key={b.id} value={b.id} className="bg-navy text-white">
               {b.name}
             </option>
@@ -244,7 +249,7 @@ export default function BuilderDashboardPage() {
                 <div>
                   <div className="font-semibold">{lastUpload.fileName}</div>
                   <div className="opacity-80">
-                    Bucket: {lastUpload.bucket} · {lastUpload.mode === "supabase" ? "Saved live" : "Validated (sample mode)"}
+                    Bucket: {lastUpload.bucket} · {lastUpload.mode === "supabase" ? "Saved live" : isLive ? "Validation ready" : "Validated (sample mode)"}
                   </div>
                 </div>
               </div>

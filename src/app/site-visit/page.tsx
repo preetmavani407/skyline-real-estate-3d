@@ -5,7 +5,7 @@ import { Calendar, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { PageHero } from "@/components/shared/status-badge";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 
 const SLOTS = [
   "10:00 AM",
@@ -17,9 +17,10 @@ const SLOTS = [
 ] as const;
 
 export default function SiteVisitPage() {
+  const { projects } = useLiveCatalog();
   const { t } = useApp();
   const [form, setForm] = useState({
-    projectId: SEED_PROJECTS[0].id,
+    projectId: 0,
     customerName: "",
     customerPhone: "",
     customerEmail: "",
@@ -41,7 +42,10 @@ export default function SiteVisitPage() {
       const res = await fetch("/api/site-visits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          projectId: form.projectId || projects[0]?.id || 4,
+        }),
       });
       const json = (await res.json()) as {
         error?: string;
@@ -123,11 +127,11 @@ export default function SiteVisitPage() {
               <div>
                 <label className="text-xs font-semibold text-[#4A5568]">Project *</label>
                 <select aria-label="Select project"
-                  value={form.projectId}
+                  value={form.projectId || projects[0]?.id || ""}
                   onChange={(e) => setForm({ ...form, projectId: Number(e.target.value) })}
                   className="mt-1.5 w-full h-11 px-3 rounded-xl bg-alabaster border border-navy/15 text-sm outline-none"
                 >
-                  {SEED_PROJECTS.map((p) => (
+                  {projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} ({p.city})
                     </option>

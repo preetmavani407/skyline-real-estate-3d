@@ -35,13 +35,8 @@ import {
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useApp } from "@/components/providers/app-providers";
-import {
-  SEED_APARTMENTS,
-  SEED_BUILDERS,
-  SEED_PROJECTS,
-  SEED_SALES_REPS,
-  SEED_TOWERS,
-} from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
+import { SEED_SALES_REPS } from "@/lib/data/seed";
 import { cn, formatINR } from "@/lib/utils";
 import type { ApartmentStatus } from "@/types/database";
 
@@ -75,6 +70,14 @@ const NAV_ITEMS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<
 
 export default function AdminDashboardPage() {
   const { t } = useApp();
+  const {
+    projects: liveProjects,
+    apartments: liveApartmentsBase,
+    towers: liveTowers,
+    builders: liveBuilders,
+    isLive,
+    refetch: refetchCatalog,
+  } = useLiveCatalog();
   const [tab, setTab] = useState<AdminTab>("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -185,7 +188,7 @@ export default function AdminDashboardPage() {
 
   const liveInventory = useMemo(
     () =>
-      SEED_APARTMENTS.map((a) => ({
+      liveApartmentsBase.map((a) => ({
         ...a,
         status: statusOverrides[a.id] ?? a.status,
         total_price: priceOverrides[a.id] ?? a.total_price,
@@ -202,16 +205,32 @@ export default function AdminDashboardPage() {
         }
         return true;
       }),
-    [statusOverrides, priceOverrides, filterProject, filterStatus, searchText]
+    [liveApartmentsBase, statusOverrides, priceOverrides, filterProject, filterStatus, searchText]
   );
 
   const counts = useMemo(() => {
     const c = { available: 0, booked: 0, sold: 0, reserved: 0 };
-    SEED_APARTMENTS.forEach((a) => {
+    liveApartmentsBase.forEach((a) => {
       c[statusOverrides[a.id] ?? a.status]++;
     });
     return c;
-  }, [statusOverrides]);
+  }, [liveApartmentsBase, statusOverrides]);
+
+  const bookedSoldValueCr = useMemo(
+    () =>
+      Number(
+        (
+          liveApartmentsBase
+            .filter((a) => {
+              const s = statusOverrides[a.id] ?? a.status;
+              return s === "booked" || s === "sold";
+            })
+            .reduce((sum, a) => sum + (priceOverrides[a.id] ?? a.total_price), 0) /
+          10000000
+        ).toFixed(1)
+      ),
+    [liveApartmentsBase, statusOverrides, priceOverrides]
+  );
 
   const statusPie = [
     { name: "Available", value: counts.available, color: "#10B981" },
@@ -220,8 +239,8 @@ export default function AdminDashboardPage() {
     { name: "Sold", value: counts.sold, color: "#64748B" },
   ];
 
-  const projectPerf = SEED_PROJECTS.map((p) => {
-    const units = SEED_APARTMENTS.filter((a) => a.project_slug === p.slug);
+  const projectPerf = liveProjects.map((p) => {
+    const units = liveApartmentsBase.filter((a) => a.project_slug === p.slug);
     const soldOrBooked = units.filter((u) => {
       const s = statusOverrides[u.id] ?? u.status;
       return s === "booked" || s === "sold";
@@ -229,14 +248,14 @@ export default function AdminDashboardPage() {
     return {
       name: p.name.replace("SKYLINE ", ""),
       soldValueCr: Number(
-        (soldOrBooked.reduce((sum, u) => sum + u.total_price, 0) / 10000000).toFixed(1)
+        (soldOrBooked.reduce((sum, u) => sum + (priceOverrides[u.id] ?? u.total_price), 0) / 10000000).toFixed(1)
       ),
       unitsSold: soldOrBooked.length,
     };
   });
 
-  const towerAvailability = SEED_TOWERS.map((tw) => {
-    const units = SEED_APARTMENTS.filter(
+  const towerAvailability = liveTowers.map((tw) => {
+    const units = liveApartmentsBase.filter(
       (a) => a.project_slug === tw.project_slug && a.tower_code === tw.code
     );
     const bucket = { available: 0, reserved: 0, booked: 0, sold: 0 };
@@ -251,7 +270,7 @@ export default function AdminDashboardPage() {
   });
 
   const bhkDemand = [1, 2, 3, 4].map((bhk) => {
-    const units = SEED_APARTMENTS.filter((a) => a.bhk === bhk);
+    const units = liveApartmentsBase.filter((a) => a.bhk === bhk);
     const occupied = units.filter((u) => {
       const s = statusOverrides[u.id] ?? u.status;
       return s === "booked" || s === "sold";
@@ -313,7 +332,7 @@ export default function AdminDashboardPage() {
           const next = { ...prev };
           selectedIds.forEach((id) => {
             const base =
-              prev[id] ?? SEED_APARTMENTS.find((a) => a.id === id)?.total_price ?? 0;
+              prev[id] ?? liveApartmentsBase.find((a) => a.id === id)?.total_price ?? 0;
             next[id] = Math.round(base * multiplier);
           });
           return next;
@@ -333,6 +352,7 @@ export default function AdminDashboardPage() {
           json.mode === "supabase" ? "saved to Supabase" : "local preview"
         }).`
       );
+      if (json.mode === "supabase") void refetchCatalog();
       setSelectedIds([]);
     } catch {
       toast.error("Network error while updating inventory.");
@@ -510,23 +530,32 @@ export default function AdminDashboardPage() {
         )}
 
         <main className="p-4 sm:p-8 space-y-6 max-w-330 w-full mx-auto">
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2">
+          <div
+            className={cn(
+              "p-3.5 rounded-2xl border text-xs flex items-center gap-2",
+              isLive
+                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                : "bg-amber-50 border-amber-200 text-amber-900"
+            )}
+          >
             <ShieldCheck className="w-4 h-4 shrink-0" />
-            Displaying sample catalog metrics until Supabase keys are configured in `.env.local`. Live role checks and RLS restrict this panel in production.
+            {isLive
+              ? `Connected to live Supabase PostgreSQL — showing ${liveProjects.length} live projects and ${liveApartmentsBase.length} real-time apartments with RBAC & RLS enforced.`
+              : "Displaying fallback catalog metrics because Supabase could not be reached. Configure Supabase keys in .env.local for live sync."}
           </div>
 
           {tab === "overview" && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { k: String(SEED_PROJECTS.length + customProjects.length), v: "Total Projects", accent: "text-navy" },
-                  { k: String(SEED_BUILDERS.length), v: "Verified Builders", accent: "text-navy" },
-                  { k: String(SEED_TOWERS.length), v: "Active Towers", accent: "text-navy" },
-                  { k: String(SEED_APARTMENTS.length), v: "Total Apartments", accent: "text-navy" },
+                  { k: String(liveProjects.length + customProjects.length), v: "Total Projects", accent: "text-navy" },
+                  { k: String(liveBuilders.length), v: "Verified Builders", accent: "text-navy" },
+                  { k: String(liveTowers.length), v: "Active Towers", accent: "text-navy" },
+                  { k: String(liveApartmentsBase.length), v: "Total Apartments", accent: "text-navy" },
                   { k: String(counts.available), v: "Available Units", accent: "text-emerald-700" },
                   { k: String(counts.booked), v: "Booked Units", accent: "text-red-600" },
                   { k: String(counts.sold), v: "Sold Units", accent: "text-slate-600" },
-                  { k: "₹186.6 Cr", v: "Booked Pipeline (Sample)", accent: "text-gold-dark" },
+                  { k: `₹${bookedSoldValueCr} Cr`, v: isLive ? "Live Booked/Sold Value" : "Booked Pipeline (Sample)", accent: "text-gold-dark" },
                 ].map((s) => (
                   <div
                     key={s.v}
@@ -674,7 +703,7 @@ export default function AdminDashboardPage() {
                       className="h-9 px-3 rounded-xl bg-alabaster border border-navy/15 text-xs outline-none"
                     >
                       <option value="all">All Projects</option>
-                      {SEED_PROJECTS.map((p) => (
+                      {liveProjects.map((p) => (
                         <option key={p.slug} value={p.slug}>{p.name}</option>
                       ))}
                     </select>
@@ -904,7 +933,7 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
                 ))}
-                {SEED_PROJECTS.map((p) => (
+                {liveProjects.map((p) => (
                   <div key={p.id} className="p-5 rounded-2xl bg-white border border-navy/8 flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <div className="font-display font-semibold text-navy">{p.name}</div>
@@ -1024,9 +1053,9 @@ export default function AdminDashboardPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-3xl p-6 border border-navy/8 space-y-3">
                 <h3 className="font-display text-lg font-semibold text-navy">
-                  Verified Builders ({SEED_BUILDERS.length})
+                  Verified Builders ({liveBuilders.length})
                 </h3>
-                {SEED_BUILDERS.map((b) => (
+                {liveBuilders.map((b) => (
                   <div key={b.id} className="p-4 rounded-2xl bg-alabaster text-xs">
                     <div className="font-semibold text-navy text-sm">{b.name}</div>
                     <div className="text-[#64748B] mt-0.5">

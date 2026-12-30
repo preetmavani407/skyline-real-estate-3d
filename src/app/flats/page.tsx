@@ -7,11 +7,12 @@ import { Grid, List } from "lucide-react";
 import { PageHero, StatusBadge } from "@/components/shared/status-badge";
 import { ApartmentCard } from "@/components/shared/apartment-card";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_APARTMENTS, SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { cn, formatINR } from "@/lib/utils";
 
 function FlatsContent() {
   const sp = useSearchParams();
+  const { projects, apartments } = useLiveCatalog();
   const [project, setProject] = useState(sp.get("project") ?? "all");
   const [bhk, setBhk] = useState(sp.get("bhk") ?? "all");
   const [status, setStatus] = useState("all");
@@ -23,7 +24,7 @@ function FlatsContent() {
 
   const filtered = useMemo(
     () =>
-      SEED_APARTMENTS.filter((a) => {
+      apartments.filter((a) => {
         if (project !== "all" && a.project_slug !== project) return false;
         if (bhk !== "all" && a.bhk !== Number(bhk)) return false;
         if (status !== "all" && a.status !== status) return false;
@@ -33,7 +34,7 @@ function FlatsContent() {
         if (a.total_price > maxPrice) return false;
         return true;
       }),
-    [project, bhk, status, facing, minFloor, minArea, maxPrice]
+    [apartments, project, bhk, status, facing, minFloor, minArea, maxPrice]
   );
 
   return (
@@ -69,7 +70,7 @@ function FlatsContent() {
             className="w-full h-10 px-3 rounded-xl bg-alabaster border border-navy/10 text-xs outline-none"
           >
             <option value="all">All Projects</option>
-            {SEED_PROJECTS.map((p) => (
+            {projects.map((p) => (
               <option key={p.slug} value={p.slug}>
                 {p.name} ({p.city})
               </option>

@@ -127,6 +127,15 @@ test("Pro modules exist: India cost sheet, PDF generator, SEO JSON-LD, WhatsApp 
 
   const utils = fs.readFileSync(path.join(root, "src/lib/utils.ts"), "utf8");
   assert.match(utils, /buildLeadWhatsAppUrl/);
+
+  const hook = fs.readFileSync(path.join(root, "src/lib/hooks/use-live-catalog.ts"), "utf8");
+  assert.match(hook, /\/api\/apartments\?limit=500/);
+  assert.match(hook, /\/api\/projects/);
+
+  const aptRoute = fs.readFileSync(path.join(root, "src/app/api/apartments/route.ts"), "utf8");
+  assert.match(aptRoute, /Math\.min\(500/);
+
+  assert.ok(fs.existsSync(path.join(root, "tests/skyline.e2e.mjs")), "E2E smoke suite missing");
 });
 
 test("Indian phone regex and EMI amortization math correctness", () => {

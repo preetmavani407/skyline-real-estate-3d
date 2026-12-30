@@ -5,12 +5,13 @@ import { PageHero } from "@/components/shared/status-badge";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { ApartmentCard } from "@/components/shared/apartment-card";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_APARTMENTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 
 export default function MyWishlistPage() {
+  const { apartments } = useLiveCatalog();
   const { wishlistIds } = useApp();
   const saved = wishlistIds
-    .map((id) => SEED_APARTMENTS.find((a) => a.id === id))
+    .map((id) => apartments.find((a) => a.id === id))
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
 
   return (

@@ -17,7 +17,7 @@ import { PageHero } from "@/components/shared/status-badge";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { useApp } from "@/components/providers/app-providers";
 import { createClient } from "@/lib/supabase/client";
-import { SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { formatINR } from "@/lib/utils";
 
 interface SiteVisitItem {
@@ -142,7 +142,8 @@ export default function DashboardPage() {
     );
   };
 
-  const savedProjects = SEED_PROJECTS.filter((p) =>
+  const { projects: liveProjects, isLive } = useLiveCatalog();
+  const savedProjects = liveProjects.filter((p) =>
     savedProjectSlugs.includes(p.slug)
   );
 
@@ -154,8 +155,10 @@ export default function DashboardPage() {
     },
     {
       id: 2,
-      title: "Sample Mode Notice:",
-      body: "Connect Supabase credentials in .env.local to persist profile, KYC, and live push alerts.",
+      title: isLive ? "Live Account Sync:" : "Fallback Mode Notice:",
+      body: isLive
+        ? "Connected to live Supabase PostgreSQL — profile updates, site visits, and booking statuses persist in real time."
+        : "Connect Supabase credentials in .env.local to persist profile, KYC, and live notifications.",
     },
   ];
 

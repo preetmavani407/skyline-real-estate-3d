@@ -5,13 +5,14 @@ import Link from "next/link";
 import { Plus, X } from "lucide-react";
 import { PageHero, StatusBadge } from "@/components/shared/status-badge";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_APARTMENTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { formatINR } from "@/lib/utils";
 
 export default function ComparePage() {
+  const { apartments } = useLiveCatalog();
   const { compareIds, toggleCompare, clearCompare, t } = useApp();
   const units = compareIds
-    .map((id) => SEED_APARTMENTS.find((a) => a.id === id))
+    .map((id) => apartments.find((a) => a.id === id))
     .filter((u): u is NonNullable<typeof u> => Boolean(u));
 
   const rows: Array<{ label: string; render: (u: (typeof units)[number]) => React.ReactNode }> = [

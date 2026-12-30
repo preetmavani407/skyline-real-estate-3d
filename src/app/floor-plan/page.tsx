@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Box, Calendar, Download, Minus, Plus, Printer } from "lucide-react";
 import { PageHero, StatusBadge } from "@/components/shared/status-badge";
 import { useApp } from "@/components/providers/app-providers";
-import { SEED_APARTMENTS, SEED_PROJECTS } from "@/lib/data/seed";
+import { useLiveCatalog } from "@/lib/hooks/use-live-catalog";
 import { formatINR } from "@/lib/utils";
 import type { Apartment } from "@/types/database";
 
@@ -250,9 +250,10 @@ function BlueprintSvg({
 
 export default function FloorPlanPage() {
   const { t } = useApp();
+  const { projects, apartments } = useLiveCatalog();
   const [projectFilter, setProjectFilter] = useState<string>("all");
   const sampleUnits = useMemo(() => {
-    const pool = SEED_APARTMENTS.filter(
+    const pool = apartments.filter(
       (a) => projectFilter === "all" || a.project_slug === projectFilter
     );
     const byBhk = new Map<number, Apartment>();
@@ -260,7 +261,7 @@ export default function FloorPlanPage() {
       if (!byBhk.has(apt.bhk)) byBhk.set(apt.bhk, apt);
     }
     return Array.from(byBhk.values()).sort((a, b) => a.bhk - b.bhk);
-  }, [projectFilter]);
+  }, [apartments, projectFilter]);
 
   const [selectedId, setSelectedId] = useState<number>(sampleUnits[0]?.id ?? 1);
   const [zoom, setZoom] = useState(1);
@@ -270,7 +271,7 @@ export default function FloorPlanPage() {
   const unit =
     sampleUnits.find((u) => u.id === selectedId) ??
     sampleUnits[0] ??
-    SEED_APARTMENTS[0];
+    apartments[0];
 
   return (
     <div>
@@ -309,7 +310,7 @@ export default function FloorPlanPage() {
               className="w-full h-10 px-3 rounded-xl bg-alabaster border border-navy/15 text-xs outline-none"
             >
               <option value="all">All Projects</option>
-              {SEED_PROJECTS.map((p) => (
+              {projects.map((p) => (
                 <option key={p.slug} value={p.slug}>
                   {p.name} ({p.city})
                 </option>
